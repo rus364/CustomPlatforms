@@ -90,7 +90,17 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
     public async Task InitializeAsync(CancellationToken token) => await LoadPlatformsAsync(token);
 
     // Automatically save the descriptors on exit
-    public void Dispose() => SavePlatformInfosToFile();
+    private bool _scanComplete;
+    public void Dispose()
+    {
+        if (_scanComplete) TrySaveCache();
+    }
+
+    private void TrySaveCache()
+    {
+        try { SavePlatformInfosToFile(); }
+        catch (Exception e) { _siraLog.Warn($"Could not save platform cache: {e.Message}"); }
+    }
     
     public async Task<CustomPlatform> SpawnPlatform(CustomPlatform platform, DiContainer container)
     {
@@ -224,6 +234,7 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
             }
         }
 
+        int cachedCount = AllPlatforms.Count;
         // Load all remaining platforms, or all if no cache file is found
         foreach (string path in Directory.EnumerateFiles(DirectoryPath, "*.plat").Where(x => AllPlatforms.All(y => y.fullPath != x)))
         {
@@ -235,6 +246,9 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
             AllPlatforms.AddSorted(BuildInPlatformsCount, AllPlatforms.Count - BuildInPlatformsCount, platform);
         }
 
+        if (cancellationToken.IsCancellationRequested) return;
+        _scanComplete = true;
+        if (AllPlatforms.Count > cachedCount) TrySaveCache();
         stopwatch.Stop();
         _siraLog.Debug($"Loaded {AllPlatforms.Count - BuildInPlatformsCount} platforms in {stopwatch.ElapsedMilliseconds}ms");
     }
@@ -291,7 +305,23 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
     /// </summary>
     private void SavePlatformInfosToFile()
     {
-        using FileStream stream = new(_cacheFilePath, FileMode.OpenOrCreate, FileAccess.Write);
+        var temporary = _cacheFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+                WriteDescriptors(output);
+            File.SetAttributes(temporary, FileAttributes.Hidden);
+            if (File.Exists(_cacheFilePath)) File.Replace(temporary, _cacheFilePath, null);
+            else File.Move(temporary, _cacheFilePath);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
+
+    private void WriteDescriptors(Stream stream)
+    {
         using BinaryWriter writer = new(stream, Encoding.UTF8);
 
         writer.Write(CacheFileVersion);
@@ -304,8 +334,5 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
             writer.Write(AllPlatforms[i].fullPath);
             writer.WriteNullableSprite(AllPlatforms[i].icon);
         }
-
-        stream.SetLength(stream.Position);
-        File.SetAttributes(_cacheFilePath, FileAttributes.Hidden);
     }
 }

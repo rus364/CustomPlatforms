@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using SiraUtil.Logging;
 using SongCore;
 using Zenject;
@@ -13,13 +13,13 @@ internal class ConnectionManager : IInitializable, IDisposable
 {
     private readonly SiraLog _siraLog;
     private readonly PlatformManager _platformManager;
-    private readonly CapabilityRegistry _capabilityRegistry;
+    
 
-    public ConnectionManager(SiraLog siraLog, PlatformManager platformManager, CapabilityRegistry capabilityRegistry)
+    public ConnectionManager(SiraLog siraLog, PlatformManager platformManager)
     {
         _siraLog = siraLog;
         _platformManager = platformManager;
-        _capabilityRegistry = capabilityRegistry;
+        
     }
 
     public void Initialize()
@@ -47,8 +47,8 @@ internal class ConnectionManager : IInitializable, IDisposable
 
     // IMPORTANT !!!
     // Make sure to check SongCore and Cinema respectively are installed before calling the following methods
-    private void InitializeSongCoreConnection() => _capabilityRegistry.Register("Custom Platforms");
-    private void DisposeSongCoreConnection() => _capabilityRegistry.Unregister("Custom Platforms");
+    private void InitializeSongCoreConnection() => SongCore.Collections.RegisterCapability("Custom Platforms");
+    private void DisposeSongCoreConnection() => SongCore.Collections.DeregisterCapability("Custom Platforms");
     
     // todo - cinema
     // private void InitializeCinemaConnection() => BeatSaberCinema.Events.AllowCustomPlatform += OnCinemaEvent;

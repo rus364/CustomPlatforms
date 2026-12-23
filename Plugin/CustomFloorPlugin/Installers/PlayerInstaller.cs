@@ -1,4 +1,4 @@
-﻿using JetBrains.Annotations;
+using JetBrains.Annotations;
 
 using Zenject;
 
@@ -31,7 +31,7 @@ internal class PlayerInstaller : Installer
     // {
     //     _multiplayerPlayersManager!.playerSpawningDidFinishEvent -= OnPlayerSpawningDidFinish;
     //     _platformSpawner.OnTransitionDidFinish(GameScenesManager.SceneTransitionType.None, // not used
-    //                                            Container.Resolve<MultiplayerLevelScenesTransitionSetupDataSO>(),
+    //                                            Container.Resolve<MultiplayerLevelScenesTransitionSetupData>(),
     //                                            Container);
     // }
 }

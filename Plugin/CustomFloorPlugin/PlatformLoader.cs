@@ -97,15 +97,17 @@ public class PlatformLoader
         if (cameras is not [])
         {
             var mainBloomPrePass = FindBloomPrePass();
-            if (mainBloomPrePass == null)
-            {
-                _siraLog.Critical("Couldn't find bloomPrePass base for included cameras");
-                return null;
-            }
             foreach (var camera in cameras)
             {
+                if (mainBloomPrePass == null)
+                {
+                    // 1.47 renders through URP. Use its volume stack when no legacy pass is present.
+                    var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(camera);
+                    data.renderPostProcessing = true;
+                    continue;
+                }
                 var bloomPrePass = camera.gameObject.AddComponent<BloomPrePass>();
-                bloomPrePass._bloomPrepassRenderer = mainBloomPrePass.renderer;
+                bloomPrePass._bloomPrepassRenderer = mainBloomPrePass.passRenderer;
                 bloomPrePass._bloomPrePassEffectContainer = mainBloomPrePass.container;
             }
         }
@@ -151,6 +153,6 @@ public class PlatformLoader
         .Select(c => c.GetComponent<BloomPrePass>())
         .FirstOrDefault(bloomPrepass => 
             bloomPrepass != null
-            && bloomPrepass.renderer != null
+            && bloomPrepass.passRenderer != null
             && bloomPrepass.container != null);
 }
