@@ -1,4 +1,7 @@
 > [!NOTE]
+> **Beat Saber PC 1.47.0 compatibility** is available on the [compat/bs-1.47.0 branch](https://github.com/rus364/CustomPlatforms/tree/compat/bs-1.47.0) of this fork. The desktop test loaded custom platforms and their cache.
+
+> [!NOTE]
 > Some platforms have shaders that are compiled for the old unity version used prior to Beat Saber 1.29.4, and may not render properly at all. However, a wide range of platforms are still completely functional and it is up to their creators to update the shaders they used if their models are broken.
 
 To read more about migrating platforms to the newer versions of Beat Saber, read [this wiki page](https://bsmg.wiki/models/shader-migration.html).
