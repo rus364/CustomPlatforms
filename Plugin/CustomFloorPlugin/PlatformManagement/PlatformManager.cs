@@ -23,7 +23,7 @@ namespace CustomFloorPlugin.PlatformManagement;
 /// Handles platform loading and saving
 /// </summary>
 [UsedImplicitly]
-public sealed class PlatformManager : IAsyncInitializable, IDisposable
+public sealed partial class PlatformManager : IAsyncInitializable, IDisposable
 {
     private readonly SiraLog _siraLog;
     private readonly PluginConfig _config;
@@ -58,6 +58,7 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
     public CustomPlatform A360Platform { get; internal set; }
     public CustomPlatform MenuPlatform { get; internal set; }
     public CustomPlatform? APIRequestedPlatform { get; internal set; }
+    internal bool RestoreMenuOnReturn { get; set; }
 
     /// <summary>
     /// The cache file version, change this to prevent loading older ones if something changes
@@ -85,6 +86,9 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
         RandomPlatform = CreateRandomPlatform();
         AllPlatforms = [DefaultPlatform, RandomPlatform];
         SingleplayerPlatform = MultiplayerPlatform = A360Platform = MenuPlatform = ActivePlatform = DefaultPlatform;
+        // The descriptor cache only contains actual .plat files.
+        LastSelectedPlatform(RandomPlatform);
+        InstallStageSelector();
     }
 
     public async Task InitializeAsync(CancellationToken token) => await LoadPlatformsAsync(token);
@@ -93,6 +97,7 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
     private bool _scanComplete;
     public void Dispose()
     {
+        UninstallStageSelector();
         if (_scanComplete) TrySaveCache();
     }
 
@@ -104,13 +109,17 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
     
     public async Task<CustomPlatform> SpawnPlatform(CustomPlatform platform, DiContainer container)
     {
+        _spawnPlatformTokenSource.Cancel();
+        _spawnPlatformTokenSource.Dispose();
+        _spawnPlatformTokenSource = new();
+        var request = _spawnPlatformTokenSource.Token;
         if (!_config.Enabled)
         {
             ActivePlatform.Disable();
             return DefaultPlatform;
         }
         
-        if (platform == ActivePlatform)
+        if (platform == ActivePlatform && !platform.isDescriptor)
         {
             ActivePlatform.Enable(container);
             return ActivePlatform;
@@ -122,10 +131,6 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
         }
         ActivePlatform.Disable();
         
-        _spawnPlatformTokenSource.Cancel();
-        _spawnPlatformTokenSource.Dispose();
-        _spawnPlatformTokenSource = new();
-        
         if (platform == RandomPlatform)
         {
             // Pick a random platform
@@ -133,17 +138,15 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
                 : AllPlatforms[_random.Next(BuildInPlatformsCount, AllPlatforms.Count)];
         }
 
-        ActivePlatform = platform;
-        
         if (platform.isDescriptor)
         {
             // Load the platform from its metadata
             platform = await ReplaceDescriptorAsync(platform);
         }
 
-        if (_spawnPlatformTokenSource.Token.IsCancellationRequested)
+        if (request.IsCancellationRequested)
         {
-            return platform;
+            return ActivePlatform;
         }
 
         _siraLog.Debug($"Switching to {platform.name}");
@@ -161,6 +164,10 @@ public sealed class PlatformManager : IAsyncInitializable, IDisposable
         var platform = await CreatePlatformAsync(descriptor.fullPath);
         if (platform == null)
             return DefaultPlatform;
+        if (SingleplayerPlatform == descriptor) SingleplayerPlatform = platform;
+        if (MultiplayerPlatform == descriptor) MultiplayerPlatform = platform;
+        if (MenuPlatform == descriptor) MenuPlatform = platform;
+        if (A360Platform == descriptor) A360Platform = platform;
         AllPlatforms.Replace(descriptor, platform);
         UnityEngine.Object.Destroy(descriptor.gameObject);
         return platform;

@@ -1,5 +1,18 @@
 > [!NOTE]
-> **Beat Saber PC 1.47.0 compatibility** is available on the [compat/bs-1.47.0 branch](https://github.com/rus364/CustomPlatforms/tree/compat/bs-1.47.0) of this fork. The desktop test loaded custom platforms and their cache.
+> This [PC 1.47.0 branch](https://github.com/rus364/CustomPlatforms/tree/compat/bs-1.47.0) includes a solo stage selector. The changes have been tested in desktop practice mode.
+
+## Solo stage selector
+
+Open **Custom Platforms → Singleplayer**. The selection persists until changed.
+
+- **Song Environment** follows the map and the game's own override settings.
+- **Random Custom** draws from installed `.plat` files.
+- **Random Built-in** draws from the game's regular environments.
+- **Random All** gives each available built-in scene and custom platform an equal chance.
+
+Below the four modes you can select an individual custom platform or built-in scene. Built-in scenes load when the song starts. A manual override can change the lighting because different scenes use different light groups. Use Song Environment to keep the intended show.
+
+The built-in override is scoped to a solo or practice launch. It skips rotational levels, multiplayer and campaign. It respects platform requests and protected map requirements by default. It never writes to the level files or the game's environment settings.
 
 > [!NOTE]
 > Some platforms have shaders that are compiled for the old unity version used prior to Beat Saber 1.29.4, and may not render properly at all. However, a wide range of platforms are still completely functional and it is up to their creators to update the shaders they used if their models are broken.

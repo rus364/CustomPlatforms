@@ -31,6 +31,7 @@ public sealed class StandardGameplayPlatformSpawner : IPlatformSpawner, IInitial
 
     public async void Initialize()
     {
+        _platformManager.RestoreMenuOnReturn = true;
         if (_platformManager.APIRequestedPlatform != null)
         {
             await SpawnPlatform(_platformManager.APIRequestedPlatform);
@@ -44,28 +45,29 @@ public sealed class StandardGameplayPlatformSpawner : IPlatformSpawner, IInitial
 
             if (hasIncompatibleRequirement)
             {
-                // Calling SpawnPlatform handles this, but we only want to disable the menu platform in this case
-                _platformManager.MenuPlatform.Disable();
+                // A random menu selection is a descriptor, not the visible object.
+                // Return to the native stage and cancel a pending preview as well.
+                await _platformManager.SpawnPlatform(_platformManager.DefaultPlatform, _container);
                 return;
             }
         }
         
         var currentPlatform = _scenesTransitionSetupData.HasRotationEvents() ? _platformManager.A360Platform
-            : _platformManager.SingleplayerPlatform;
+            : _platformManager.ForCurrentLevel(_scenesTransitionSetupData.beatmapKey);
         
         await SpawnPlatform(currentPlatform);
     }
 
-    public async void Dispose()
+    public void Dispose()
     {
-        // Return to the menu platform when the level ends
-        // todo: might want to use an event to hand the responsibility of re-spawning this to MenuPlatformSpawner
-        await _platformManager.SpawnPlatform(_platformManager.MenuPlatform, _container);
+        // The menu container takes over after gameplay-scoped Chroma patches are removed.
+        _platformManager.ActivePlatform.Disable();
     }
 
     public async Task SpawnPlatform(CustomPlatform customPlatform)
     {
         var spawnedPlatform = await _platformManager.SpawnPlatform(customPlatform, _container);
+        if (spawnedPlatform == _platformManager.DefaultPlatform) return;
         await _environmentHider.HideObjectsForPlatform(spawnedPlatform);
     }
 }
